@@ -4,53 +4,6 @@ from typing import Optional
 from bot.config import settings
 
 
-# URL patterns for supported platforms
-TIKTOK_PATTERNS = [
-    r"https?://(?:www\.)?tiktok\.com/@[\w.-]+/video/\d+",
-    r"https?://vm\.tiktok\.com/[\w]+",
-    r"https?://vt\.tiktok\.com/[\w]+",
-    r"https?://(?:www\.)?tiktok\.com/t/[\w]+",
-]
-
-INSTAGRAM_PATTERNS = [
-    r"https?://(?:www\.)?instagram\.com/reel/[\w-]+",
-    r"https?://(?:www\.)?instagram\.com/p/[\w-]+",
-    r"https?://(?:www\.)?instagram\.com/tv/[\w-]+",
-]
-
-YOUTUBE_PATTERNS = [
-    r"https?://(?:www\.)?youtube\.com/watch\?v=[\w-]+",
-    r"https?://youtu\.be/[\w-]+",
-    r"https?://(?:www\.)?youtube\.com/shorts/[\w-]+",
-]
-
-ALL_PATTERNS = TIKTOK_PATTERNS + INSTAGRAM_PATTERNS + YOUTUBE_PATTERNS
-URL_REGEX = re.compile("|".join(f"({p})" for p in ALL_PATTERNS))
-
-
-def is_supported_url(text: str) -> bool:
-    """Check if text contains a supported video URL."""
-    return bool(URL_REGEX.search(text))
-
-
-def extract_url(text: str) -> Optional[str]:
-    """Extract first supported URL from text."""
-    match = URL_REGEX.search(text)
-    return match.group(0) if match else None
-
-
-def detect_platform(url: str) -> str:
-    """Detect platform from URL."""
-    url_lower = url.lower()
-    if any(domain in url_lower for domain in ["tiktok.com", "vm.tiktok.com", "vt.tiktok.com"]):
-        return "tiktok"
-    if "instagram.com" in url_lower:
-        return "instagram"
-    if any(domain in url_lower for domain in ["youtube.com", "youtu.be"]):
-        return "youtube"
-    return "unknown"
-
-
 def format_duration(seconds: int | None) -> str:
     """Format duration in seconds to MM:SS or HH:MM:SS."""
     if seconds is None:
@@ -79,28 +32,6 @@ def truncate_text(text: str, max_length: int = 100, suffix: str = "…") -> str:
 def escape_html(text: str) -> str:
     """Escape HTML special characters."""
     return html.escape(text)
-
-
-def get_platform_emoji(platform: str) -> str:
-    """Get emoji for platform."""
-    emojis = {
-        "tiktok": "🎵",
-        "instagram": "📷",
-        "youtube": "▶️",
-        "unknown": "🔗",
-    }
-    return emojis.get(platform, "🔗")
-
-
-def get_platform_name(platform: str) -> str:
-    """Get human-readable platform name."""
-    names = {
-        "tiktok": "TikTok",
-        "instagram": "Instagram",
-        "youtube": "YouTube",
-        "unknown": "Неизвестно",
-    }
-    return names.get(platform, "Неизвестно")
 
 
 def detect_file_format(file_path: str) -> str | None:

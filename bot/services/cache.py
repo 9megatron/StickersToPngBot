@@ -1,12 +1,8 @@
 from typing import Optional
 from bot.database import (
-    get_audio_cache,
-    create_audio_cache,
-    increment_audio_cache_hits,
     get_sticker_cache,
     create_sticker_cache,
     increment_sticker_cache_hits,
-    hash_url,
     DatabaseSession,
 )
 from bot.config import settings
@@ -16,47 +12,7 @@ logger = structlog.get_logger(__name__)
 
 
 class CacheService:
-    """Service for managing audio and sticker cache using SQLite + Telegram file_ids."""
-
-    @staticmethod
-    async def get_audio_file_id(url: str) -> Optional[str]:
-        """Get cached audio file_id for URL."""
-        url_hash = hash_url(url)
-        async with DatabaseSession() as session:
-            cache_entry = await get_audio_cache(session, url_hash)
-            if cache_entry:
-                await increment_audio_cache_hits(session, url_hash)
-                logger.info("cache_hit", url_hash=url_hash[:8], platform=cache_entry.platform)
-                return cache_entry.file_id
-        return None
-
-    @staticmethod
-    async def set_audio_cache(
-        url: str,
-        platform: str,
-        file_id: str,
-        file_unique_id: str | None,
-        file_size: int,
-        duration: int | None,
-        title: str | None,
-        performer: str | None,
-        mime_type: str = "audio/mpeg",
-    ) -> None:
-        """Cache audio file_id for URL."""
-        async with DatabaseSession() as session:
-            await create_audio_cache(
-                session=session,
-                url=url,
-                platform=platform,
-                file_id=file_id,
-                file_unique_id=file_unique_id,
-                file_size=file_size,
-                duration=duration,
-                title=title,
-                performer=performer,
-                mime_type=mime_type,
-            )
-            logger.info("cache_set", url_hash=hash_url(url)[:8], platform=platform)
+    """Service for managing sticker cache using SQLite + Telegram file_ids."""
 
     @staticmethod
     async def get_sticker_file_id(file_unique_id: str) -> Optional[str]:

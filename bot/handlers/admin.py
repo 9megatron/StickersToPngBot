@@ -8,7 +8,7 @@ from bot.database import DatabaseSession
 from bot.keyboards import get_admin_keyboard
 import structlog
 from sqlalchemy import select, func, delete
-from bot.database import User, AudioCache, StickerCache, BotLog, RateLimit
+from bot.database import User, StickerCache, BotLog, RateLimit
 
 logger = structlog.get_logger(__name__)
 router = Router()
@@ -45,7 +45,6 @@ async def cb_admin_stats(callback: CallbackQuery):
     """Show bot statistics."""
     async with DatabaseSession() as session:
         total_users = await session.scalar(select(func.count(User.id)))
-        total_audio = await session.scalar(select(func.count(AudioCache.id)))
         total_stickers = await session.scalar(select(func.count(StickerCache.id)))
         total_logs = await session.scalar(select(func.count(BotLog.id)))
         blocked_users = await session.scalar(
@@ -66,7 +65,6 @@ async def cb_admin_stats(callback: CallbackQuery):
         f"📊 <b>Статистика бота:</b>\n\n"
         f"👥 Всего пользователей: <b>{total_users}</b>\n"
         f"📅 Активных за 24ч: <b>{recent_users}</b>\n\n"
-        f"🎵 Аудио в кэше: <b>{total_audio}</b>\n"
         f"🖼 Стикеров в кэше: <b>{total_stickers}</b>\n\n"
         f"📝 Всего логов: <b>{total_logs}</b>\n"
         f"📝 Логов за 24ч: <b>{recent_logs}</b>\n\n"
@@ -112,10 +110,6 @@ async def cb_admin_users(callback: CallbackQuery):
 async def cb_admin_clear_cache(callback: CallbackQuery):
     """Clear old cache entries."""
     async with DatabaseSession() as session:
-        # Delete expired audio cache
-        audio_deleted = await session.execute(
-            delete(AudioCache).where(AudioCache.expires_at < func.now())
-        )
         # Delete expired sticker cache
         sticker_deleted = await session.execute(
             delete(StickerCache).where(StickerCache.expires_at < func.now())
@@ -123,7 +117,6 @@ async def cb_admin_clear_cache(callback: CallbackQuery):
 
     await callback.message.edit_text(
         f"🧹 <b>Кэш очищен:</b>\n\n"
-        f"🎵 Аудио удалено: <b>{audio_deleted.rowcount}</b>\n"
         f"🖼 Стикеров удалено: <b>{sticker_deleted.rowcount}</b>",
         parse_mode="HTML",
     )

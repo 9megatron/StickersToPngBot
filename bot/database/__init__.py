@@ -9,7 +9,6 @@ from bot.database.connection import (
 from bot.database.models import (
     Base,
     User,
-    AudioCache,
     StickerCache,
     RateLimit,
     BotLog,
@@ -17,10 +16,6 @@ from bot.database.models import (
 from bot.database.crud import (
     get_or_create_user,
     increment_cache_hits,
-    get_audio_cache,
-    create_audio_cache,
-    increment_audio_cache_hits,
-    cleanup_expired_audio_cache,
     get_sticker_cache,
     create_sticker_cache,
     increment_sticker_cache_hits,
@@ -28,7 +23,6 @@ from bot.database.crud import (
     block_user,
     add_log,
     get_user_stats,
-    hash_url,
 )
 
 __all__ = [
@@ -42,17 +36,12 @@ __all__ = [
     # Models
     "Base",
     "User",
-    "AudioCache",
     "StickerCache",
     "RateLimit",
     "BotLog",
     # CRUD
     "get_or_create_user",
     "increment_cache_hits",
-    "get_audio_cache",
-    "create_audio_cache",
-    "increment_audio_cache_hits",
-    "cleanup_expired_audio_cache",
     "get_sticker_cache",
     "create_sticker_cache",
     "increment_sticker_cache_hits",
@@ -60,5 +49,4 @@ __all__ = [
     "block_user",
     "add_log",
     "get_user_stats",
-    "hash_url",
 ]

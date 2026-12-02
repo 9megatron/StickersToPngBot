@@ -4,18 +4,12 @@ from sqlalchemy import select, update, delete, func, and_
 from sqlalchemy.ext.asyncio import AsyncSession
 from bot.database.models import (
     User,
-    AudioCache,
     StickerCache,
     RateLimit,
     BotLog,
 )
 from bot.config import settings
 import xxhash
-
-
-def hash_url(url: str) -> str:
-    """Generate consistent hash for URL."""
-    return xxhash.xxh64(url.encode()).hexdigest()
 
 
 # User CRUD
@@ -65,67 +59,6 @@ async def increment_cache_hits(session: AsyncSession, user_id: int) -> None:
         .where(User.id == user_id)
         .values(cache_hits=User.cache_hits + 1)
     )
-
-
-# AudioCache CRUD
-async def get_audio_cache(
-    session: AsyncSession, url_hash: str
-) -> AudioCache | None:
-    """Get audio cache entry by URL hash."""
-    result = await session.execute(
-        select(AudioCache).where(AudioCache.url_hash == url_hash)
-    )
-    return result.scalar_one_or_none()
-
-
-async def create_audio_cache(
-    session: AsyncSession,
-    url: str,
-    platform: str,
-    file_id: str,
-    file_unique_id: str | None,
-    file_size: int,
-    duration: int | None,
-    title: str | None,
-    performer: str | None,
-    mime_type: str = "audio/mpeg",
-) -> AudioCache:
-    """Create new audio cache entry."""
-    url_hash = hash_url(url)
-    expires_at = datetime.utcnow() + timedelta(days=settings.cache_ttl_days)
-
-    cache_entry = AudioCache(
-        url_hash=url_hash,
-        platform=platform,
-        original_url=url,
-        file_id=file_id,
-        file_unique_id=file_unique_id,
-        file_size=file_size,
-        duration=duration,
-        title=title,
-        performer=performer,
-        mime_type=mime_type,
-        expires_at=expires_at,
-    )
-    session.add(cache_entry)
-    return cache_entry
-
-
-async def increment_audio_cache_hits(session: AsyncSession, url_hash: str) -> None:
-    """Increment audio cache hits and update last_accessed."""
-    await session.execute(
-        update(AudioCache)
-        .where(AudioCache.url_hash == url_hash)
-        .values(hits=AudioCache.hits + 1, last_accessed=datetime.utcnow())
-    )
-
-
-async def cleanup_expired_audio_cache(session: AsyncSession) -> int:
-    """Remove expired audio cache entries. Returns count of deleted."""
-    result = await session.execute(
-        delete(AudioCache).where(AudioCache.expires_at < datetime.utcnow())
-    )
-    return result.rowcount
 
 
 # StickerCache CRUD
@@ -296,11 +229,6 @@ async def get_user_stats(session: AsyncSession, user_id: int) -> dict:
 
     if not user:
         return {}
-
-    audio_requests = await session.execute(
-        select(func.count(AudioCache.id)).where(AudioCache.url_hash.isnot(None))
-    )
-    # This is a simplification - in reality we'd track per-user requests
 
     return {
         "user_id": user.id,

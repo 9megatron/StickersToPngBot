@@ -14,7 +14,6 @@ from bot.config import settings
 from bot.database import init_db, close_db
 from bot.handlers import (
     menu_router,
-    audio_router,
     sticker_router,
     admin_router,
 )
@@ -92,7 +91,6 @@ async def main():
 
     # Register routers
     dp.include_router(menu_router)
-    dp.include_router(audio_router)
     dp.include_router(sticker_router)
     dp.include_router(admin_router)
 
@@ -110,7 +108,6 @@ async def main():
     print(f"🆔 ID: {bot_info.id}")
     print(f"📋 Команды:")
     print(f"   /start  — Главное меню")
-    print(f"   /audio   — Конвертировать видео в аудио")
     print(f"   /sticker — Конвертировать стикер")
     print(f"   /stats   — Моя статистика")
     print(f"   /help    — Помощь")
