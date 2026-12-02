@@ -25,7 +25,6 @@ class Settings(BaseSettings):
     rate_limit_rpm: int = Field(default=5, validation_alias="RATE_LIMIT_RPM")
     rate_limit_rph: int = Field(default=20, validation_alias="RATE_LIMIT_RPH")
     rate_limit_rpd: int = Field(default=50, validation_alias="RATE_LIMIT_RPD")
-    max_video_duration: int = Field(default=600, validation_alias="MAX_VIDEO_DURATION")
 
     # Debug mode (disables rate limits, etc.)
     debug: bool = Field(default=False, validation_alias="DEBUG")
@@ -33,14 +32,6 @@ class Settings(BaseSettings):
     # Cache
     cache_ttl_days: int = Field(default=30, validation_alias="CACHE_TTL_DAYS")
     sticker_cache_ttl_days: int = Field(default=365, validation_alias="STICKER_CACHE_TTL_DAYS")
-
-    # yt-dlp
-    ytdlp_format: str = Field(
-        default="bestaudio[ext=m4a]/bestaudio/best",
-        validation_alias="YTDLP_FORMAT",
-    )
-    ytdlp_audio_quality: str = Field(default="192K", validation_alias="YTDLP_AUDIO_QUALITY")
-    ytdlp_proxy: str | None = Field(default=None, validation_alias="YTDLP_PROXY")
 
     # Admin (optional) - store as string, parse in validator
     admin_ids_raw: str = Field(default="", validation_alias="ADMIN_IDS")
