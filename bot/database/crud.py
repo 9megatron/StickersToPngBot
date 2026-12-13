@@ -65,9 +65,13 @@ async def increment_cache_hits(session: AsyncSession, user_id: int) -> None:
 async def get_sticker_cache(
     session: AsyncSession, file_unique_id: str
 ) -> StickerCache | None:
-    """Get sticker cache entry by file_unique_id."""
+    """Get non-expired sticker cache entry by file_unique_id."""
+    now = datetime.utcnow()
     result = await session.execute(
-        select(StickerCache).where(StickerCache.file_unique_id == file_unique_id)
+        select(StickerCache).where(
+            StickerCache.file_unique_id == file_unique_id,
+            (StickerCache.expires_at.is_(None)) | (StickerCache.expires_at > now),
+        )
     )
     return result.scalar_one_or_none()
 
@@ -83,7 +87,7 @@ async def create_sticker_cache(
     file_size: int,
     mime_type: str,
 ) -> StickerCache:
-    """Create new sticker cache entry."""
+    """Create or update sticker cache entry."""
     expires_at = datetime.utcnow() + timedelta(days=settings.sticker_cache_ttl_days)
 
     cache_entry = StickerCache(
@@ -97,8 +101,7 @@ async def create_sticker_cache(
         mime_type=mime_type,
         expires_at=expires_at,
     )
-    session.add(cache_entry)
-    return cache_entry
+    return await session.merge(cache_entry)
 
 
 async def increment_sticker_cache_hits(

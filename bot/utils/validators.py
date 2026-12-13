@@ -37,7 +37,7 @@ def validate_sticker_format(file_name: str = "", is_animated: bool = False, is_v
     if file_name and '.' in file_name:
         # Extract extension (part after last dot)
         ext = '.' + file_name.split('.')[-1].lower()
-        supported = [".webp", ".webm", ".mp4", ".tgs"]
+        supported = [".webp", ".webm", ".mp4", ".tgs", ".png", ".gif"]
         if ext in supported:
             return True, None
         # If extension is not supported BUT we have is_animated/is_video flags, trust them
@@ -47,7 +47,7 @@ def validate_sticker_format(file_name: str = "", is_animated: bool = False, is_v
         # If it's our generated filename like "sticker.AgADLnIA", trust the flags
         if file_name.startswith("sticker."):
             return True, None
-        return False, "❌ Поддерживаются только стикеры WebP, WebM, MP4 или TGS."
+        return False, "❌ Поддерживаются только стикеры WebP, WebM, MP4, TGS, PNG или GIF."
     
     # If no file_name or no extension, trust is_animated/is_video flags
     # Telegram only sends WebP (static/animated) or WebM/MP4 (video) stickers
@@ -58,8 +58,10 @@ def validate_sticker_format(file_name: str = "", is_animated: bool = False, is_v
     return True, None
 
 
-def validate_sticker_size(file_size: int) -> tuple[bool, str | None]:
+def validate_sticker_size(file_size: int | None) -> tuple[bool, str | None]:
     """Validate sticker file size."""
+    if file_size is None:
+        return True, None
     max_sticker_size = 50 * 1024 * 1024  # 50 MB
     if file_size > max_sticker_size:
         return False, f"❌ Стикер слишком большой (макс. 50 MB)."

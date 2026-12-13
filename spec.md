@@ -17,31 +17,32 @@
 
 | Input Sticker Type | Telegram Format | Output Format | Use Case |
 |-------------------|-----------------|---------------|----------|
-| Static sticker | WebP (single frame) | **PNG** (RGBA, transparent) | Video editing, design, memes |
-| Animated sticker | WebP (multi-frame) | **GIF** (looped) | Video editing, web, messengers |
-| Video sticker | WebM / MP4 | **GIF** (looped, 15fps) | Video editing, web |
-| Lottie (TGS) | .tgs (gzipped JSON) | ❌ Skipped | Not supported — graceful skip |
+| Static sticker | WebP / 1-frame WebM / static TGS | **PNG** (RGBA, lossless document) | Video editing, design, memes |
+| Animated sticker | WebP (multi-frame) | **GIF** (looped, palettegen, alpha) | Video editing, web, messengers |
+| Video sticker | WebM (VP9 alpha) / MP4 | **GIF** (looped, up to 25fps, palettegen) | Video editing, web |
+| Lottie (TGS) | `.tgs` (gzipped JSON) | **GIF** (512px via `rlottie-python`) / **PNG** if static | Video editing, web |
+| Animated emoji | Custom Emoji (`.tgs` / `.webm` / `.webp`) | **GIF on green chromakey (`#00FF00`)** | Video editing, chroma keying |
 
 ### Processing Pipeline
 
 ```
-User sends sticker
+User sends sticker or custom emoji
        │
        ▼
-Download via Telegram Bot API (file_id)
+Download via Telegram Bot API (file_id / getCustomEmojiStickers)
        │
        ▼
-Detect format via magic bytes (not filename!)
+Detect format via magic bytes (not filename!) + motion check across frames
        │
-       ├── WebP → check frames → static → PNG / animated → GIF
-       ├── WebM/MP4 → ffmpeg → GIF (15fps, scale=512:-1)
-       └── TGS → log warning, return error
-       │
-       ▼
-Upload result via Telegram Bot API (FSInputFile / BufferedInputFile)
+       ├── Static (WebP / 1-frame WebM / static TGS) → lossless RGBA PNG
+       ├── Animated (WebP / WebM VP9 alpha / MP4 / TGS) → palettegen+paletteuse GIF
+       └── Animated custom emoji → GIF composited on #00FF00 chromakey
        │
        ▼
-Cache file_id by file_unique_id (instant repeat)
+Upload as Document via Telegram Bot API (no JPEG / MP4 re-encoding)
+       │
+       ▼
+Cache file_id by file_unique_id + mode (:v2:std / :v2:ck)
        │
        ▼
 Send result to user with inline keyboard (retry / share / delete)

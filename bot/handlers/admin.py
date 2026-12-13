@@ -45,7 +45,7 @@ async def cb_admin_stats(callback: CallbackQuery):
     """Show bot statistics."""
     async with DatabaseSession() as session:
         total_users = await session.scalar(select(func.count(User.id)))
-        total_stickers = await session.scalar(select(func.count(StickerCache.id)))
+        total_stickers = await session.scalar(select(func.count(StickerCache.file_unique_id)))
         total_logs = await session.scalar(select(func.count(BotLog.id)))
         blocked_users = await session.scalar(
             select(func.count(RateLimit.user_id)).where(RateLimit.is_blocked == True)

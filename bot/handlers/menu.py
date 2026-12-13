@@ -22,7 +22,9 @@ async def cmd_start(message: Message):
         f"👋 Привет, {escape_html(message.from_user.first_name or 'друг')}!\n\n"
         "Я — <b>StickersToPngBot</b>. Могу помочь тебе:\n\n"
         "🖼 <b>Стикер → PNG/GIF</b> — пришли любой стикер из Telegram,\n"
-        "   и я конвертирую его в картинку (PNG для статичных, GIF для анимированных/видео).\n\n"
+        "   и я конвертирую его без потери качества (PNG с прозрачностью для статичных, GIF для анимированных).\n\n"
+        "🟩 <b>Анимированный эмодзи → GIF на хромакее</b> — отправь кастомный анимированный эмодзи,\n"
+        "   и я пришлю его в GIF на зелёном фоне (<code>#00FF00</code>) для монтажа!\n\n"
         "Выбери действие в меню ниже 👇"
     )
 
@@ -41,7 +43,10 @@ async def cmd_help(message: Message):
         "<b>🖼 Стикер в PNG/GIF:</b>\n"
         "1. Нажми «🖼 Стикер → PNG/GIF» или отправь команду /sticker\n"
         "2. Пришли любой стикер из Telegram (просто перешли его)\n"
-        "3. Получишь PNG (статичный) или GIF (анимированный/видео)!\n\n"
+        "3. Получишь файл без сжатия: PNG (статичный) или GIF (анимированный)!\n\n"
+        "<b>🟩 Анимированный эмодзи в GIF (хромакей):</b>\n"
+        "• Отправь боту кастомный анимированный эмодзи (из набора Telegram)\n"
+        "• Бот пришлёт GIF на зелёном фоне <code>#00FF00</code> для видеомонтажа!\n\n"
         "<b>⚡ Лимиты:</b>\n"
         f"• {settings.rate_limit_rpm} запросов в минуту\n"
         f"• {settings.rate_limit_rph} запросов в час\n"
@@ -58,12 +63,11 @@ async def cmd_help(message: Message):
 async def cmd_sticker_menu(message: Message):
     """Show sticker conversion menu."""
     await message.answer(
-        "🖼 <b>Конвертер стикеров</b>\n\n"
-        "Пришли любой стикер из Telegram (просто перешли его в чат),\n"
-        "и я конвертирую его:\n\n"
-        "• Статичный стикер (WebP) → <b>PNG</b>\n"
-        "• Анимированный стикер (WebP) → <b>GIF</b>\n"
-        "• Видео-стикер (WebM/MP4) → <b>GIF</b>\n\n"
+        "🖼 <b>Конвертер стикеров и эмодзи</b>\n\n"
+        "Пришли любой стикер или кастомный эмодзи из Telegram:\n\n"
+        "• Статичный стикер → <b>PNG</b> (прозрачный фон, без сжатия)\n"
+        "• Анимированный стикер (WebP / WebM / TGS) → <b>GIF</b>\n"
+        "• Анимированный эмодзи-стикер → <b>GIF на зелёном фоне (хромакей)</b>\n\n"
         "Работает мгновенно для уже конвертированных стикеров!",
         parse_mode="HTML",
         reply_markup=get_sticker_inline_keyboard(),
@@ -104,14 +108,13 @@ async def cmd_help_menu(message: Message):
 async def cb_help_sticker(callback: CallbackQuery):
     """Handle help sticker callback."""
     await callback.message.edit_text(
-        "🖼 <b>Как конвертировать стикер:</b>\n\n"
-        "1. В Telegram найди нужный стикер\n"
-        "2. Нажми на него правой кнопкой (или зажми на мобильном)\n"
-        "3. Выбери «Переслать» → выбери этот чат\n"
-        "4. Я конвертирую:\n"
-        "   • Статичный → PNG\n"
-        "   • Анимированный → GIF\n"
-        "   • Видео-стикер → GIF",
+        "🖼 <b>Как конвертировать стикер или эмодзи:</b>\n\n"
+        "1. В Telegram найди нужный стикер или кастомный эмодзи\n"
+        "2. Перешли стикер или отправь эмодзи в этот чат\n"
+        "3. Я конвертирую без потери качества:\n"
+        "   • Статичный стикер → PNG (прозрачный фон)\n"
+        "   • Анимированный стикер (WebP/WebM/TGS) → GIF\n"
+        "   • Анимированный эмодзи → GIF на зелёном фоне (хромакей <code>#00FF00</code>)",
         parse_mode="HTML",
     )
     await callback.answer()
@@ -136,7 +139,7 @@ async def cb_admin_stats(callback: CallbackQuery):
         from bot.database import User, StickerCache
 
         total_users = await session.scalar(select(func.count(User.id)))
-        total_sticker_cache = await session.scalar(select(func.count(StickerCache.id)))
+        total_sticker_cache = await session.scalar(select(func.count(StickerCache.file_unique_id)))
 
     await callback.message.edit_text(
         f"📊 <b>Статистика бота (админ):</b>\n\n"
